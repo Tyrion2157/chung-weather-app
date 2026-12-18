@@ -25,3 +25,7 @@ A free GitHub account needs the repository to be public for Pages to work. That'
 ## Getting photo locations
 
 iPhone Safari strips the GPS location from photos picked in a web page, so uploading from the iPhone means typing the place (the page remembers the last one). Uploading from a Mac or PC keeps the location: export from Photos with "Include location information" ticked, or use the original files.
+
+## Updating the code
+
+`index.html` and `upload.html` import `common.js?v=N`. Bump N in both whenever `common.js` changes, or browsers may keep the old copy for up to 10 minutes.

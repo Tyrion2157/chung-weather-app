@@ -175,7 +175,7 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
 </div>
 
 <script type="module">
-import * as W from './common.js';
+import * as W from './common.js?v=6';
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
