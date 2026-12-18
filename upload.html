@@ -126,12 +126,12 @@ async function gh(path, opts = {}) {
 async function getFile(path) {
   const meta = await gh(`contents/${path}`);
   if (!meta) return null;
-  const j = await meta.json();
-  // Files under 1 MB come inline as base64. Bigger ones need a second, raw request.
-  if (j.encoding === 'base64' && j.content) return { sha: j.sha, bytes: W.b64.to(j.content) };
-  const raw = await gh(`contents/${path}?raw=1`, { headers: { Accept: 'application/vnd.github.raw' } });
-  return { sha: j.sha, bytes: new Uint8Array(await raw.arrayBuffer()) };
+  const { sha } = await meta.json();
+  // Read the bytes through the blob API: the contents API can alter binary files.
+  const blob = await (await gh(`git/blobs/${sha}`)).json();
+  return { sha, bytes: W.b64.to(blob.content) };
 }
+
 async function putFile(path, bytes, message, sha) {
   const r = await gh(`contents/${path}`, { method: 'PUT', body: JSON.stringify({ message, content: W.b64.from(bytes), ...(sha ? { sha } : {}) }) });
   return (await r.json()).content.sha;
@@ -169,14 +169,17 @@ $('connect').addEventListener('click', async () => {
       try { await W.decryptBytes(key, W.b64.to(meta.check)); } catch { throw new Error("That passcode doesn't match the one these photos were saved with"); }
       const idx = await getFile('data/index.enc');
       indexSha = idx?.sha || null;
-      entries = idx ? (await W.decryptJSON(key, idx.bytes)).entries : [];
+      try { entries = idx ? (await W.decryptJSON(key, idx.bytes)).entries : []; }
+      catch { throw new Error("The passcode is right, but the list of outfits couldn't be read. Tell Claude about this one"); }
     }
     ls.set('gh_repo', cfg.repo); ls.set('gh_token', cfg.token);
     st.className = 'status ok'; st.textContent = `Connected. ${entries.length} outfit${entries.length === 1 ? '' : 's'} in her app.`;
     $('add').hidden = false; $('libCard').hidden = !entries.length;
     renderLib();
-  } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
+  } catch (e) { st.className = 'status bad'; st.textContent = plain(e); }
 });
+
+const plain = e => e?.message || `Something went wrong (${e?.name || 'unknown error'}). Try again, and if it keeps happening tell Claude`;
 
 // ---------- New photos ----------
 const pending = [];
@@ -285,7 +288,7 @@ $('save').addEventListener('click', async () => {
       if (it.note) entry.note = it.note;
       done.push(entry);
       s.className = 'status ok'; s.textContent = `${W.temp(weather.tMax)} / ${W.temp(weather.tMin)}, ${W.describe(weather.code).toLowerCase()}. Uploaded.`;
-    } catch (e) { s.className = 'status bad'; s.textContent = e.message; }
+    } catch (e) { s.className = 'status bad'; s.textContent = plain(e); }
   }
   if (done.length) {
     st.className = 'status'; st.textContent = 'Saving…';
@@ -294,7 +297,7 @@ $('save').addEventListener('click', async () => {
       for (const e of done) { const it = pending.find(p => p.id === e.id); pending.splice(pending.indexOf(it), 1); document.getElementById('it-' + e.id)?.remove(); }
       st.className = 'status ok'; st.textContent = `Added ${done.length}. They'll appear on her phone in a minute or two.`;
       renderLib();
-    } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
+    } catch (e) { st.className = 'status bad'; st.textContent = plain(e); }
   }
   $('bar').hidden = !pending.length && !done.length;
   $('save').disabled = false;
@@ -353,7 +356,7 @@ $('saveLib').addEventListener('click', async () => {
     edits.clear(); removals.clear();
     st.className = 'status ok'; st.textContent = 'Saved.';
     renderLib();
-  } catch (e) { st.className = 'status bad'; st.textContent = e.message; $('saveLib').disabled = false; }
+  } catch (e) { st.className = 'status bad'; st.textContent = plain(e); $('saveLib').disabled = false; }
 });
 </script>
 </body>
