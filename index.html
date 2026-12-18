@@ -58,6 +58,14 @@ h2{font:400 32px/1.05 "Instrument Serif",Georgia,serif;margin:0 0 4px}
 .cap{padding:12px 14px 14px;display:grid;gap:2px}
 .cap b{font-weight:600}
 .cap span{font-size:14px;color:color-mix(in srgb,var(--sheet-ink) 62%,transparent)}
+.wx{display:grid;gap:8px;margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,currentColor 6%,transparent)}
+.wx-top{display:flex;align-items:center;gap:8px}
+.wx-top svg{width:34px;height:34px;flex:none}
+.wx-top b{font:400 28px/1 "Instrument Serif",Georgia,serif}
+.wx-top span{font-size:14px;font-weight:500}
+.wx dl{display:flex;justify-content:space-between;gap:8px;margin:0}
+.wx dt{font-size:11px;line-height:1.2;opacity:.62}
+.wx dd{margin:0;font-size:14px;font-weight:600;white-space:nowrap}
 .note{font-style:italic}
 .empty{background:var(--card);border-radius:20px;padding:22px;font-size:15px}
 .bands{display:grid;gap:22px;margin-top:34px}
@@ -74,7 +82,7 @@ dialog::backdrop{background:rgba(0,0,0,.92)}
 .view img{width:100%;height:100%;object-fit:contain}
 .view .info{padding:16px 20px 22px;display:grid;gap:4px}
 .view .info b{font-size:18px}
-.close{position:fixed;right:16px;top:calc(env(safe-area-inset-top) + 12px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+.close{position:fixed;right:16px;top:calc(env(safe-area-inset-top) + 12px);width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px;z-index:2}
 .overlay{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:24px;z-index:5}
 .overlay form,.overlay .box{width:min(100%,380px);display:grid;gap:12px}
 .overlay h1{font:400 44px/1 "Instrument Serif",Georgia,serif;margin:0}
@@ -117,7 +125,7 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
 <main class="sheet">
   <div class="wrap">
     <h2 id="lookTitle">You wore these on days like this</h2>
-    <p class="sub" id="lookSub">Closest matches first, based on how warm it felt, rain, wind and humidity.</p>
+    <p class="sub" id="lookSub">Closest matches first, based on the feels-like temperature, rain, wind and humidity.</p>
     <div class="rail" id="rail"></div>
     <div class="bands" id="bands"></div>
     <p class="foot" id="foot"></p>
@@ -352,18 +360,21 @@ function renderWeather() {
 
 function matchLabel(today, e) {
   const diff = W.tempDiff(today.fMax - e.weather.fMax);
-  if (Math.abs(diff) <= 1) return 'Felt the same';
-  return diff > 0 ? `Today feels ${diff}° warmer` : `Today feels ${-diff}° colder`;
+  const when = day === 0 ? 'Today' : 'Tomorrow';
+  if (Math.abs(diff) <= 1) return `${when} feels the same`;
+  return diff > 0 ? `${when} feels ${diff}° warmer` : `${when} feels ${-diff}° colder`;
 }
 
 const VERDICT = { right: 'Just right', cold: 'You were a bit cold in this', warm: 'You were a bit warm in this' };
 
-function caption(e) {
-  const w = e.weather;
-  const bits = [`Felt like ${W.temp(w.fMax)}`, `${W.temp(w.tMax)} / ${W.temp(w.tMin)}`, W.describe(w.code)];
-  if (w.rain >= 1) bits.push(`${Math.round(w.rain)} mm`);
-  if (w.hum != null && (w.hum >= 85 || w.hum <= 40)) bits.push(`${w.hum}% humidity`);
-  return bits.join(' · ');
+// The full weather for a day at a glance: sky, high and low, then feels like, rain, wind, humidity.
+function weatherPanel(w) {
+  const u = W.units();
+  const wind = w.wind == null ? '–' : u === 'F' ? `${Math.round(w.wind / 1.609)} mph` : `${Math.round(w.wind)} km/h`;
+  const rain = w.snow > 0 ? `${Math.round(w.snow)} cm snow` : w.rain >= 0.5 ? `${Math.round(w.rain)} mm` : 'None';
+  const cells = [['Feels like', `${W.temp(w.fMax)} / ${W.temp(w.fMin)}`], ['Rain', rain], ['Wind', wind], ['Humidity', w.hum != null ? `${w.hum}%` : '–']];
+  return `<div class="wx"><div class="wx-top">${icon(w.code)}<b>${W.temp(w.tMax)} / ${W.temp(w.tMin)}</b><span>${W.esc(W.describe(w.code))}</span></div>
+    <dl>${cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${W.esc(v)}</dd></div>`).join('')}</dl></div>`;
 }
 
 function imgTag(e, cls = '') {
@@ -383,11 +394,11 @@ function renderLooks() {
     <button class="look" data-id="${W.esc(e.id)}">
       <div class="ph">${imgTag(e)}<span class="match">${W.esc(matchLabel(d, e))}</span></div>
       <div class="cap"><b>${W.esc(W.prettyDate(e.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</b>
-      <span>${W.esc(e.place || '')}</span><span>${W.esc(caption(e))}</span>
+      ${e.place ? `<span>${W.esc(e.place)}</span>` : ''}${weatherPanel(e.weather)}
       ${e.verdict && e.verdict !== 'right' ? `<span>${W.esc(VERDICT[e.verdict])}</span>` : ''}
       ${e.note ? `<span class="note">“${W.esc(e.note)}”</span>` : ''}</div>
     </button>`).join('');
-  $('bands').innerHTML = `<div><h2>Your wardrobe by weather</h2><p class="sub">Every outfit, sorted by how warm the day felt.</p></div>` +
+  $('bands').innerHTML = `<div><h2>Your wardrobe by weather</h2><p class="sub">Every outfit, sorted by the feels-like temperature.</p></div>` +
     BANDS.map(b => {
       const lo = BANDS[BANDS.indexOf(b) - 1]?.max;
       const these = entries.filter(e => bandOf(e.weather.fMax) === b).sort((x, y) => x.weather.fMax - y.weather.fMax);
@@ -403,8 +414,8 @@ async function openView(id) {
   const e = entries.find(x => x.id === id); if (!e) return;
   $('viewImg').src = ''; $('viewImg').alt = `Outfit from ${W.prettyDate(e.date)}`;
   $('viewInfo').innerHTML = `<b>${W.esc(W.prettyDate(e.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</b>
-    <span>${W.esc(e.place || '')}</span>
-    <span>${W.esc(caption(e))}${e.weather.hum != null ? `. Humidity ${e.weather.hum}%` : ''}</span>
+    ${e.place ? `<span>${W.esc(e.place)}</span>` : ''}
+    ${weatherPanel(e.weather)}
     ${e.verdict ? `<span>${W.esc(VERDICT[e.verdict])}</span>` : ''}
     ${e.note ? `<span class="note">“${W.esc(e.note)}”</span>` : ''}`;
   $('viewer').showModal();
@@ -464,10 +475,10 @@ function demoEntries() {
     [19, 11, 18, 10, 0, 0, 10, 2], [24, 15, 24, 15, 0, 0, 9, 0], [29, 19, 30, 19, 0, 0, 8, 0], [13, 9, 11, 7, 9, 0, 26, 63]];
   return outfits.map(([a, b, label], i) => {
     const [tMax, tMin, fMax, fMin, rain, snow, wind, code] = w[i];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#ece8e1"/><circle cx="150" cy="70" r="30" fill="#d9b8a0"/><path d="M95 120q55-25 110 0l18 150H77z" fill="${a}"/><path d="M100 270h45l-5 110h-30zM155 270h45l-10 110h-30z" fill="${b}"/><text x="150" y="395" font-family="sans-serif" font-size="13" text-anchor="middle" fill="#666">Sample: ${label}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#ece8e1"/><circle cx="150" cy="70" r="30" fill="#d9b8a0"/><path d="M95 120q55-25 110 0l18 150H77z" fill="${a}"/><path d="M100 270h45l-5 110h-30zM155 270h45l-10 110h-30z" fill="${b}"/></svg>`;
     const dt = new Date(Date.now() - (40 + i * 37) * 864e5);
-    return { id: 'demo' + i, demo: 'data:image/svg+xml,' + encodeURIComponent(svg), date: dt.toISOString().slice(0, 10), place: 'Sample photo',
-      weather: { tMax, tMin, fMax, fMin, rain, snow, wind, code, sun: 4 } };
+    return { id: 'demo' + i, demo: 'data:image/svg+xml,' + encodeURIComponent(svg), date: dt.toISOString().slice(0, 10), place: '',
+      weather: { tMax, tMin, fMax, fMin, rain, snow, wind, code, sun: 4, hum: [86, 90, 78, 72, 66, 60, 55, 92][i] } };
   });
 }
 
@@ -476,7 +487,6 @@ function demoEntries() {
   const cached = store.get('fc', null);
   if (cached && here) { fc = cached.fc; renderWeather(); }
   try { await loadData(); } catch { $('foot').textContent = "Couldn't load the photos just now."; }
-  if (demo) $('foot').textContent = 'These are sample outfits. Real photos appear once Ben adds them.';
   if (fc) renderLooks();
   await refresh();
 })();
