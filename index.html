@@ -33,29 +33,31 @@ header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset
 .days{display:flex;gap:6px;margin:6px 0 0}
 .days button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:600;color:var(--soft);min-height:40px}
 .days button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0 4px}
-.big{font:400 clamp(96px,30vw,150px)/.9 "Instrument Serif",Georgia,serif;letter-spacing:-.03em}
-.cond{font-size:20px;font-weight:600;margin-top:6px}
-.facts{color:var(--soft);font-size:15px;margin-top:2px}
-.art{width:clamp(110px,34vw,170px);height:auto}
-.advice{font:400 clamp(28px,7.4vw,38px)/1.08 "Instrument Serif",Georgia,serif;margin:18px 0 6px}
-.tips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:0;list-style:none}
+.now{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
+.now svg{width:56px;height:56px;flex:none}
+.big{font:400 64px/.9 "Instrument Serif",Georgia,serif;letter-spacing:-.02em}
+.cond{font-size:17px;font-weight:600}
+.facts{color:var(--soft);font-size:14px}
+.top{display:block;width:100%;border:0;padding:0;border-radius:24px;overflow:hidden;position:relative;aspect-ratio:4/5;max-height:68vh;background:var(--chip);text-align:left;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.top img{width:100%;height:100%;object-fit:cover;display:block}
+.top .match{top:14px;left:14px}
+.top .tcap{position:absolute;inset:auto 0 0 0;padding:60px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.72));display:grid;gap:2px}
+.top .tcap b{font:400 30px/1.05 "Instrument Serif",Georgia,serif}
+.top .tcap span{font-size:14px;opacity:.9}
+.top.empty{display:grid;place-items:center;aspect-ratio:auto;padding:40px 24px;color:var(--ink);text-align:center}
+.hourbox{margin:16px 0 0;background:var(--chip);border-radius:18px;padding:12px 0 10px}
+.hourbox p{margin:0 16px 8px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
+.hrow{display:flex;overflow-x:auto;padding:0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hrow::-webkit-scrollbar{display:none}
+.hc{flex:none;width:58px;display:grid;grid-template-rows:20px 32px 16px 24px;justify-items:center;align-items:center;font-size:14px}
+.hc .tm{font-weight:600}
+.hc svg{width:30px;height:30px}
+.hc .rn{font-size:12px;font-weight:600;color:#2f6fd6}
+.hc .tp{font-size:18px;font-weight:600}
+@media (prefers-color-scheme:dark){.hc .rn{color:#8fb8ff}}
+.advice{font:400 clamp(26px,7vw,34px)/1.1 "Instrument Serif",Georgia,serif;margin:20px 0 6px}
+.tips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;padding:0;list-style:none}
 .tips li{background:var(--chip);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:500}
-.hours{margin:22px 0 0;background:var(--chip);border-radius:20px;padding:6px 14px}
-.hours h3{font-size:15px;font-weight:600;margin:8px 0 4px;display:flex;justify-content:space-between;gap:8px}
-.hours h3 small{font-weight:500;color:var(--soft);font-size:13px}
-.hr{display:grid;grid-template-columns:52px 30px 44px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:40px;border-top:1px solid var(--line);font-size:15px}
-.hr:first-of-type{border-top:0}
-.hr svg{width:28px;height:28px}
-.hr .tm{font-weight:600}
-.hr .tp{font-weight:600;font-size:17px;text-align:right}
-.hr .bar{display:block;position:relative;height:6px;margin-top:6px;border-radius:3px;background:var(--line)}
-.hr .bar i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid var(--card)}
-.hr .fl{font-size:12px;color:var(--soft);display:block;margin-top:2px;white-space:nowrap}
-.hr .rn{font-size:13px;text-align:right;color:#2f6fd6;font-weight:600}
-@media (prefers-color-scheme:dark){.hr .rn{color:#8fb8ff}}
-.hr.past{opacity:.45}
-.hr.now{background:var(--chip);margin:0 -14px;padding:0 14px;border-radius:10px}
 .preview{background:var(--ink);color:var(--bg);text-align:center;font-size:14px;font-weight:600;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
 .preview + .wrap header{padding-top:10px}
 .sheet{background:var(--sheet);color:var(--sheet-ink);border-radius:28px 28px 0 0;margin-top:26px;padding:26px 0 calc(env(safe-area-inset-bottom) + 40px);min-height:50vh}
@@ -122,22 +124,20 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
     <button id="dToday" aria-pressed="true">Today</button>
     <button id="dTomorrow" aria-pressed="false">Tomorrow</button>
   </div>
-  <section class="hero" aria-live="polite">
-    <div>
-      <div class="big" id="bigTemp">–</div>
-      <div class="cond" id="cond">Checking the sky…</div>
-      <div class="facts" id="facts"></div>
-    </div>
+  <section class="now" aria-live="polite">
     <div id="art"></div>
+    <div class="big" id="bigTemp">–</div>
+    <div><div class="cond" id="cond">Checking the sky…</div><div class="facts" id="facts"></div></div>
   </section>
+  <div id="topLook"></div>
+  <div class="hourbox" id="hours" hidden><p id="hourSum"></p><div class="hrow" id="hrow"></div></div>
   <p class="advice" id="advice"></p>
   <ul class="tips" id="tips"></ul>
-  <div class="hours" id="hours"></div>
 </div>
 
 <main class="sheet">
   <div class="wrap">
-    <h2 id="lookTitle">You wore these on days like this</h2>
+    <h2 id="lookTitle">More from days like this</h2>
     <p class="sub" id="lookSub">Closest matches first, based on the feels-like temperature, rain, wind and humidity.</p>
     <div class="rail" id="rail"></div>
     <div class="bands" id="bands"></div>
@@ -367,29 +367,26 @@ function renderWeather() {
   $('bigTemp').textContent = W.temp(main);
   $('cond').textContent = W.describe(now ? now.weather_code : d.code);
   $('facts').textContent = [now ? `Feels like ${W.temp(now.apparent_temperature)}` : `Feels like ${W.temp(d.fMin)} to ${W.temp(d.fMax)}`, `High ${W.temp(d.tMax)}`, `Low ${W.temp(d.tMin)}`, d.hum != null ? `Humidity ${d.hum}%` : ''].filter(Boolean).join(' · ');
-  $('art').innerHTML = icon(now ? now.weather_code : d.code, now ? now.is_day : 1).replace('<svg', '<svg class="art"');
+  $('art').innerHTML = icon(now ? now.weather_code : d.code, now ? now.is_day : 1);
   $('advice').textContent = bandOf(d.fMax).say;
   $('tips').innerHTML = tipsFor(d).map(t => `<li>${W.esc(t)}</li>`).join('');
   renderHours(d);
 }
 
-// Every hour of the chosen day: time, sky, temperature, where it sits in the day's range, rain chance.
+// Sideways hourly strip, like the iPhone Weather app: today from now, tomorrow from midnight.
 function renderHours(d) {
-  const hrs = (fc.hourly || []).filter(h => h.t.startsWith(d.date));
+  const nowH = fc.current.time.slice(0, 13);
+  const hrs = (fc.hourly || []).filter(h => day === 0 ? h.t.slice(0, 13) >= nowH : h.t.startsWith(d.date)).slice(0, 24);
   $('hours').hidden = !hrs.length;
   if (!hrs.length) return;
-  const nowH = fc.current.time.slice(0, 13);
-  const lo = Math.min(...hrs.map(h => h.temp)), hi = Math.max(...hrs.map(h => h.temp));
-  const pos = t => hi - lo < 1 ? 50 : 4 + 92 * (t - lo) / (hi - lo);
-  $('hours').innerHTML = `<h3>Hour by hour <small>Blue % is the chance of rain</small></h3>` + hrs.map(h => {
-    const isNow = day === 0 && h.t.slice(0, 13) === nowH, past = day === 0 && h.t.slice(0, 13) < nowH;
-    const label = isNow ? 'Now' : h.t.slice(11, 16);
-    return `<div class="hr${isNow ? ' now' : ''}${past ? ' past' : ''}">
-      <span class="tm">${label}</span>${icon(h.code, h.day)}
-      <span class="tp">${W.temp(h.temp)}</span>
-      <span><span class="bar"><i style="left:${pos(h.temp).toFixed(1)}%;background:${bandOf(h.feels).dot}"></i></span><span class="fl">Feels like ${W.temp(h.feels)}</span></span>
-      <span class="rn">${h.chance >= 10 ? h.chance + '%' : ''}</span></div>`;
-  }).join('');
+  const wet = hrs.find(h => h.chance >= 50);
+  const fl = hrs.map(h => h.feels);
+  $('hourSum').textContent = (wet ? `Rain likely ${day === 0 && wet === hrs[0] ? 'now' : 'from ' + wet.t.slice(11, 16)}.` : day === 0 ? 'Dry for the rest of the day.' : 'Dry all day.')
+    + ` Feels like ${W.temp(Math.min(...fl))} to ${W.temp(Math.max(...fl))}.`;
+  $('hrow').innerHTML = hrs.map((h, i) => `<div class="hc">
+      <span class="tm">${day === 0 && i === 0 ? 'Now' : h.t.slice(11, 13)}</span>${icon(h.code, h.day)}
+      <span class="rn">${h.chance >= 20 ? h.chance + '%' : ''}</span><span class="tp">${W.temp(h.temp)}</span></div>`).join('');
+  $('hrow').scrollLeft = 0;
 }
 
 function matchLabel(today, e) {
@@ -417,14 +414,22 @@ function imgTag(e, cls = '') {
 
 function renderLooks() {
   const d = fc.days[day];
-  $('lookTitle').textContent = day === 0 ? 'You wore these on days like today' : 'You wore these on days like tomorrow';
   if (!entries.length) {
-    $('rail').innerHTML = `<div class="empty">No photos yet. Once Ben adds some, the outfits you wore on days like this will show up here.</div>`;
-    $('bands').innerHTML = '';
+    $('topLook').innerHTML = `<div class="top empty">No photos yet. Once Ben adds some, the outfit you wore on a day like this will show up here.</div>`;
+    $('rail').innerHTML = ''; $('bands').innerHTML = ''; $('lookTitle').hidden = $('lookSub').hidden = true;
     return;
   }
-  const best = W.rank(d, entries, 10);
-  $('rail').innerHTML = best.map(({ e }) => `
+  const best = W.rank(d, entries, 11);
+  const top = best[0].e, tw = top.weather;
+  $('topLook').innerHTML = `<button class="top" data-id="${W.esc(top.id)}">${imgTag(top)}
+    <span class="match">${W.esc(matchLabel(d, top))}</span>
+    <span class="tcap"><b>Wear something like this</b>
+    <span>${W.esc(W.prettyDate(top.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}${top.place ? ' · ' + W.esc(top.place) : ''}</span>
+    <span>${W.temp(tw.tMax)} / ${W.temp(tw.tMin)} · ${W.esc(W.describe(tw.code))} · Feels like ${W.temp(tw.fMax)}</span>
+    ${top.note ? `<span>“${W.esc(top.note)}”</span>` : ''}</span></button>`;
+  const rest = best.slice(1);
+  $('lookTitle').hidden = $('lookSub').hidden = !rest.length;
+  $('rail').innerHTML = rest.map(({ e }) => `
     <button class="look" data-id="${W.esc(e.id)}">
       <div class="ph">${imgTag(e)}<span class="match">${W.esc(matchLabel(d, e))}</span></div>
       <div class="cap"><b>${W.esc(W.prettyDate(e.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</b>
@@ -456,7 +461,7 @@ async function openView(id) {
   $('viewImg').src = await photoURL(e).catch(() => '');
 }
 document.addEventListener('click', ev => {
-  const b = ev.target.closest('.look,.grid button'); if (b) openView(b.dataset.id);
+  const b = ev.target.closest('.top[data-id],.look,.grid button'); if (b) openView(b.dataset.id);
 });
 $('closeView').addEventListener('click', () => $('viewer').close());
 $('viewer').addEventListener('click', ev => { if (ev.target.tagName !== 'IMG' && !ev.target.closest('.info')) $('viewer').close(); });
