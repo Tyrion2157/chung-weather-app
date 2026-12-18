@@ -12,7 +12,7 @@ export const b64 = {
     return btoa(s);
   },
   to(str) {
-    const bin = atob(str);
+    const bin = atob(String(str).replace(/\s/g, ''));
     const out = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
