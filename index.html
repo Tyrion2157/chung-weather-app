@@ -49,6 +49,10 @@ header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset
 .hourbox p{margin:0 16px 8px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:14px;font-weight:500}
 .hrow{display:flex;overflow-x:auto;padding:0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .hrow::-webkit-scrollbar{display:none}
+.hscroll{position:relative}
+.arrow{display:none;position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:20px;line-height:1;z-index:2}
+.arrow.l{left:4px}.arrow.r{right:4px}
+@media (hover:hover) and (pointer:fine){.hscroll:hover .arrow{display:block}.hrow,.rail{cursor:grab}.dragging{cursor:grabbing;user-select:none}}
 .hc{flex:none;width:58px;display:grid;grid-template-rows:20px 32px 16px 24px;justify-items:center;align-items:center;font-size:14px}
 .hc .tm{font-weight:600}
 .hc svg{width:30px;height:30px}
@@ -130,7 +134,7 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
     <div><div class="cond" id="cond">Checking the sky…</div><div class="facts" id="facts"></div></div>
   </section>
   <div id="topLook"></div>
-  <div class="hourbox" id="hours" hidden><p id="hourSum"></p><div class="hrow" id="hrow"></div></div>
+  <div class="hourbox" id="hours" hidden><p id="hourSum"></p><div class="hscroll"><button class="arrow l" data-for="hrow" data-dir="-1" aria-label="Earlier hours">‹</button><div class="hrow" id="hrow"></div><button class="arrow r" data-for="hrow" data-dir="1" aria-label="Later hours">›</button></div></div>
   <p class="advice" id="advice"></p>
   <ul class="tips" id="tips"></ul>
 </div>
@@ -139,7 +143,7 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
   <div class="wrap">
     <h2 id="lookTitle">More from days like this</h2>
     <p class="sub" id="lookSub">Closest matches first, based on the feels-like temperature, rain, wind and humidity.</p>
-    <div class="rail" id="rail"></div>
+    <div class="hscroll"><button class="arrow l" data-for="rail" data-dir="-1" aria-label="Previous outfits">‹</button><div class="rail" id="rail"></div><button class="arrow r" data-for="rail" data-dir="1" aria-label="More outfits">›</button></div>
     <div class="bands" id="bands"></div>
     <p class="foot" id="foot"></p>
   </div>
@@ -465,6 +469,32 @@ document.addEventListener('click', ev => {
 });
 $('closeView').addEventListener('click', () => $('viewer').close());
 $('viewer').addEventListener('click', ev => { if (ev.target.tagName !== 'IMG' && !ev.target.closest('.info')) $('viewer').close(); });
+
+// Desktop: let a mouse wheel, click-and-drag and arrow buttons move the sideways strips.
+for (const id of ['hrow', 'rail']) {
+  const el = $(id);
+  el.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if ((e.deltaY > 0 && el.scrollLeft >= max - 1) || (e.deltaY < 0 && el.scrollLeft <= 0)) return;
+    e.preventDefault(); el.scrollLeft += e.deltaY;
+  }, { passive: false });
+  let sx = 0, sl = 0, down = false, moved = false;
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = el.scrollLeft; });
+  addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 4) { moved = true; el.classList.add('dragging'); el.style.scrollSnapType = 'none'; }
+    if (moved) el.scrollLeft = sl - dx;
+  });
+  addEventListener('pointerup', () => { if (!down) return; down = false; el.classList.remove('dragging'); el.style.scrollSnapType = ''; });
+  // A drag shouldn't count as tapping a photo.
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+document.querySelectorAll('.arrow').forEach(b => b.addEventListener('click', () => {
+  const el = $(b.dataset.for);
+  el.scrollBy({ left: +b.dataset.dir * el.clientWidth * 0.8, behavior: 'smooth' });
+}));
 
 function setDay(i) {
   day = i;
