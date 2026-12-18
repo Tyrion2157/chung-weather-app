@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add outfits</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Add outfits">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f2;--ink:#14161a;--soft:rgba(20,22,26,.6);--card:#fff;--line:rgba(20,22,26,.14);--acc:#4f86d4;--ok:#2f7d4f;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#131416;--ink:#f3f1ec;--soft:rgba(243,241,236,.65);--card:#1f2125;--line:rgba(243,241,236,.16);--acc:#8fb4ec;--ok:#7cc79a;--bad:#ff8a80}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+img:not([src]){visibility:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,-apple-system,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 60px)}
+h1{font:400 44px/1.02 "Instrument Serif",Georgia,serif;margin:0 0 6px}
+h2{font:400 28px/1.1 "Instrument Serif",Georgia,serif;margin:0 0 10px}
+p{margin:0 0 12px}
+.soft{color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:18px 0}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select,textarea{font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+button{font:inherit;font-weight:600;border-radius:12px;padding:12px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+button.main{background:var(--ink);color:var(--bg);border:0}
+button:disabled{opacity:.5}
+.pick{display:grid;place-items:center;gap:6px;border:2px dashed var(--line);border-radius:18px;padding:30px 16px;text-align:center;cursor:pointer}
+.pick b{font-size:18px}
+.pick input{display:none}
+.item{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item img{width:110px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--line)}
+.fields{display:grid;gap:8px}
+.status{font-size:14px;font-weight:500}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.tag{display:inline-block;font-size:13px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.results{display:grid;gap:4px}
+.results button{text-align:left;font-weight:500;padding:8px 10px;min-height:0}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.lib figure{margin:0;display:grid;gap:4px;font-size:13px}
+.lib img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--line)}
+.lib select{font-size:14px;padding:6px 8px}
+.lib button{padding:6px 10px;min-height:36px;font-size:13px}
+details summary{cursor:pointer;font-weight:600}
+ol{padding-left:20px}
+li{margin-bottom:6px}
+code{background:var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Add outfits</h1>
+  <p class="soft">Pick photos of Charlotte. This page finds the date and place, looks up that day's weather, and adds them to her app.</p>
+
+  <section class="card" id="setup">
+    <h2>Connection</h2>
+    <p class="soft" id="setupMsg">Set this up once on each device you upload from. It's saved on this device only.</p>
+    <div class="row">
+      <label>GitHub repository<input id="repo" placeholder="Tyrion2157/chung-weather-app" autocomplete="off" autocapitalize="off"></label>
+      <label>GitHub token<input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+      <label>Charlotte's passcode<input id="passcode" type="password" placeholder="The word you'll give her" autocomplete="off"></label>
+    </div>
+    <p style="margin-top:12px"><button class="main" id="connect">Connect</button> <span class="status" id="connStatus" role="status"></span></p>
+    <details>
+      <summary>How to get a token</summary>
+      <ol>
+        <li>On GitHub, open Settings, then Developer settings, then Personal access tokens, then Fine-grained tokens, and choose Generate new token.</li>
+        <li>Under Repository access pick Only select repositories and choose this app's repository.</li>
+        <li>Under Repository permissions set Contents to Read and write. Leave everything else alone.</li>
+        <li>Generate it, copy it, and paste it above.</li>
+      </ol>
+      <p class="soft">The passcode encrypts every photo before it leaves this device, so only someone with the passcode can see them. If you change it later, existing photos stop opening, so pick one you'll keep.</p>
+    </details>
+  </section>
+
+  <section class="card" id="add" hidden>
+    <h2>New photos</h2>
+    <label class="pick" for="files">
+      <b>Choose photos</b>
+      <span class="soft">From your camera roll or a folder. Several at once is fine.</span>
+      <input id="files" type="file" accept="image/*" multiple>
+    </label>
+    <p class="soft" style="margin-top:10px;font-size:14px">An iPhone removes the location from photos picked in a web page, so on a phone you may need to type the place. On a Mac or PC, photos exported with location keep it.</p>
+    <div id="items"></div>
+    <div class="bar" id="bar" hidden>
+      <button class="main" id="save">Add to Charlotte's app</button>
+      <span class="status" id="saveStatus" role="status"></span>
+    </div>
+  </section>
+
+  <section class="card" id="libCard" hidden>
+    <h2>Already in her app</h2>
+    <p class="soft">Change how an outfit felt to her, or remove one. Changes show on her phone a minute or two after saving.</p>
+    <div class="lib" id="lib"></div>
+    <div class="bar"><button id="saveLib" disabled>Save changes</button><span class="status" id="libStatus" role="status"></span></div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script type="module">
+import * as W from './common.js';
+const $ = id => document.getElementById(id);
+const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+
+let cfg = { repo: ls.get('gh_repo'), token: ls.get('gh_token') };
+let key = null, entries = [], indexSha = null, lastPlace = JSON.parse(ls.get('lastPlace') || 'null');
+$('repo').value = cfg.repo; $('token').value = cfg.token;
+
+// ---------- GitHub ----------
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, {
+    ...opts,
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || `GitHub said ${r.status}`); }
+  return r;
+}
+async function getFile(path) {
+  const meta = await gh(`contents/${path}`);
+  if (!meta) return null;
+  const j = await meta.json();
+  const raw = await gh(`contents/${path}`, { headers: { Accept: 'application/vnd.github.raw' } });
+  return { sha: j.sha, bytes: new Uint8Array(await raw.arrayBuffer()) };
+}
+async function putFile(path, bytes, message, sha) {
+  const r = await gh(`contents/${path}`, { method: 'PUT', body: JSON.stringify({ message, content: W.b64.from(bytes), ...(sha ? { sha } : {}) }) });
+  return (await r.json()).content.sha;
+}
+async function delFile(path, message) {
+  const meta = await gh(`contents/${path}`);
+  if (!meta) return;
+  const { sha } = await meta.json();
+  await gh(`contents/${path}`, { method: 'DELETE', body: JSON.stringify({ message, sha }) });
+}
+
+// ---------- Connect ----------
+$('connect').addEventListener('click', async () => {
+  cfg = { repo: $('repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), token: $('token').value.trim() };
+  const pass = $('passcode').value;
+  const st = $('connStatus');
+  st.className = 'status'; st.textContent = 'Connecting…';
+  try {
+    if (!cfg.repo.includes('/') || !cfg.token) throw new Error('Fill in the repository and token first');
+    if (!pass) throw new Error("Type Charlotte's passcode");
+    if (!(await gh(''))) throw new Error("Can't see that repository. Check the name and that the token can access it");
+    let metaFile = await getFile('data/meta.json');
+    let meta;
+    if (!metaFile) {
+      // First run: create the salt and an empty wardrobe.
+      const salt = W.b64.from(crypto.getRandomValues(new Uint8Array(16)));
+      key = await W.deriveKey(pass, salt);
+      meta = { salt, check: W.b64.from(await W.encryptBytes(key, new TextEncoder().encode('ok'))) };
+      await putFile('data/meta.json', new TextEncoder().encode(JSON.stringify(meta)), 'Set up the wardrobe');
+      indexSha = await putFile('data/index.enc', await W.encryptJSON(key, { entries: [] }), 'Start an empty wardrobe');
+      entries = [];
+    } else {
+      meta = JSON.parse(new TextDecoder().decode(metaFile.bytes));
+      key = await W.deriveKey(pass, meta.salt);
+      try { await W.decryptBytes(key, W.b64.to(meta.check)); } catch { throw new Error("That passcode doesn't match the one these photos were saved with"); }
+      const idx = await getFile('data/index.enc');
+      indexSha = idx?.sha || null;
+      entries = idx ? (await W.decryptJSON(key, idx.bytes)).entries : [];
+    }
+    ls.set('gh_repo', cfg.repo); ls.set('gh_token', cfg.token);
+    st.className = 'status ok'; st.textContent = `Connected. ${entries.length} outfit${entries.length === 1 ? '' : 's'} in her app.`;
+    $('add').hidden = false; $('libCard').hidden = !entries.length;
+    renderLib();
+  } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
+});
+
+// ---------- New photos ----------
+const pending = [];
+
+function exifDate(s) {
+  // "2024:05:01 14:22:10" in the camera's local time.
+  const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2})/.exec(s || '');
+  return m ? { date: `${m[1]}-${m[2]}-${m[3]}`, hour: +m[4] } : null;
+}
+
+$('files').addEventListener('change', async ev => {
+  const files = [...ev.target.files];
+  ev.target.value = '';
+  for (const file of files) {
+    const it = { id: Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, '0')).join(''), file, place: null, hour: null, dateGuessed: false };
+    try {
+      const x = await exifr.parse(file, { reviveValues: false, gps: true, pick: ['DateTimeOriginal', 'CreateDate', 'GPSLatitude', 'GPSLongitude', 'GPSLatitudeRef', 'GPSLongitudeRef'] });
+      const d = exifDate(x?.DateTimeOriginal || x?.CreateDate);
+      if (d) { it.date = d.date; it.hour = d.hour; }
+      const g = await exifr.gps(file).catch(() => null);
+      if (g && isFinite(g.latitude)) it.place = { lat: g.latitude, lon: g.longitude, name: '', fromPhoto: true };
+    } catch {}
+    if (!it.date) { const d = new Date(file.lastModified || Date.now()); it.date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; it.dateGuessed = true; }
+    if (!it.place && lastPlace) it.place = { ...lastPlace, fromPhoto: false };
+    pending.push(it);
+    addItem(it);
+    if (it.place?.fromPhoto) W.placeName(it.place.lat, it.place.lon).then(n => { it.place.name = n || 'Photo location'; refreshPlace(it); });
+  }
+  $('bar').hidden = !pending.length;
+});
+
+function addItem(it) {
+  const el = document.createElement('div');
+  el.className = 'item'; el.id = 'it-' + it.id;
+  el.innerHTML = `
+    <img alt="">
+    <div class="fields">
+      <label>Date${it.dateGuessed ? ' <span class="tag">guessed, please check</span>' : ''}<input type="date" class="date"></label>
+      <label>Place <span class="pl soft" style="font-weight:400"></span><input class="placeQ" placeholder="Type a town to change it" autocomplete="off"></label>
+      <div class="results"></div>
+      <label>How did it feel?<select class="verdict">
+        <option value="">Not sure</option><option value="right">Just right</option>
+        <option value="cold">She was a bit cold</option><option value="warm">She was a bit warm</option></select></label>
+      <label>Note for her (optional)<input class="note" maxlength="120" placeholder="e.g. Love this coat"></label>
+      <div><button class="rm" type="button">Remove</button> <span class="status"></span></div>
+    </div>`;
+  el.querySelector('img').src = URL.createObjectURL(it.file);
+  const date = el.querySelector('.date'); date.value = it.date;
+  date.addEventListener('change', () => { it.date = date.value; });
+  el.querySelector('.verdict').addEventListener('change', e => { it.verdict = e.target.value; });
+  el.querySelector('.note').addEventListener('input', e => { it.note = e.target.value.trim(); });
+  el.querySelector('.rm').addEventListener('click', () => { pending.splice(pending.indexOf(it), 1); el.remove(); $('bar').hidden = !pending.length; });
+  let t;
+  const q = el.querySelector('.placeQ'), res = el.querySelector('.results');
+  q.addEventListener('input', () => {
+    clearTimeout(t);
+    if (q.value.trim().length < 2) { res.innerHTML = ''; return; }
+    t = setTimeout(async () => {
+      const found = await W.searchPlace(q.value.trim()).catch(() => []);
+      res.innerHTML = found.map((r, i) => `<button type="button" data-i="${i}">${W.esc(r.name)} <span class="soft">${W.esc(r.area)}</span></button>`).join('') || '<span class="soft">No places found</span>';
+      res.onclick = e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const r = found[+b.dataset.i];
+        it.place = { lat: r.lat, lon: r.lon, name: r.name, fromPhoto: false };
+        lastPlace = { lat: r.lat, lon: r.lon, name: r.name }; ls.set('lastPlace', JSON.stringify(lastPlace));
+        q.value = ''; res.innerHTML = ''; refreshPlace(it);
+      };
+    }, 250);
+  });
+  $('items').append(el);
+  refreshPlace(it);
+}
+
+function refreshPlace(it) {
+  const s = document.querySelector(`#it-${it.id} .pl`);
+  if (!s) return;
+  s.textContent = it.place ? `${it.place.name || 'Photo location'}${it.place.fromPhoto ? ' (from the photo)' : ''}` : 'needed';
+}
+
+async function shrink(file, max = 1400) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.84));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+$('save').addEventListener('click', async () => {
+  const st = $('saveStatus');
+  const missing = pending.filter(it => !it.place || !it.date);
+  if (missing.length) { st.className = 'status bad'; st.textContent = `${missing.length} photo${missing.length > 1 ? 's need' : ' needs'} a place.`; return; }
+  $('save').disabled = true;
+  const done = [];
+  for (const it of [...pending]) {
+    const s = document.querySelector(`#it-${it.id} .status`);
+    try {
+      s.className = 'status'; s.textContent = 'Looking up the weather…';
+      const weather = await W.weatherOn(it.place.lat, it.place.lon, it.date, it.hour);
+      s.textContent = `${W.temp(weather.tMax)} / ${W.temp(weather.tMin)}, ${W.describe(weather.code).toLowerCase()}. Uploading…`;
+      const bytes = await shrink(it.file);
+      await putFile(`photos/${it.id}.enc`, await W.encryptBytes(key, bytes), 'Add an outfit photo');
+      const entry = { id: it.id, date: it.date, place: it.place.name || '', lat: +it.place.lat.toFixed(3), lon: +it.place.lon.toFixed(3), weather, added: new Date().toISOString() };
+      if (it.verdict) entry.verdict = it.verdict;
+      if (it.note) entry.note = it.note;
+      done.push(entry);
+      s.className = 'status ok'; s.textContent = `${W.temp(weather.tMax)} / ${W.temp(weather.tMin)}, ${W.describe(weather.code).toLowerCase()}. Uploaded.`;
+    } catch (e) { s.className = 'status bad'; s.textContent = e.message; }
+  }
+  if (done.length) {
+    st.className = 'status'; st.textContent = 'Saving…';
+    try {
+      await saveIndex(list => list.concat(done), `Add ${done.length} outfit${done.length > 1 ? 's' : ''}`);
+      for (const e of done) { const it = pending.find(p => p.id === e.id); pending.splice(pending.indexOf(it), 1); document.getElementById('it-' + e.id)?.remove(); }
+      st.className = 'status ok'; st.textContent = `Added ${done.length}. They'll appear on her phone in a minute or two.`;
+      renderLib();
+    } catch (e) { st.className = 'status bad'; st.textContent = e.message; }
+  }
+  $('bar').hidden = !pending.length && !done.length;
+  $('save').disabled = false;
+});
+
+// Re-read the index before writing so two devices don't overwrite each other.
+async function saveIndex(change, message) {
+  const idx = await getFile('data/index.enc');
+  const current = idx ? (await W.decryptJSON(key, idx.bytes)).entries : [];
+  entries = change(current);
+  indexSha = await putFile('data/index.enc', await W.encryptJSON(key, { entries }), message, idx?.sha);
+}
+
+// ---------- Library ----------
+const edits = new Map(), removals = new Set();
+const VERDICTS = { '': 'Not sure', right: 'Just right', cold: 'A bit cold', warm: 'A bit warm' };
+
+function renderLib() {
+  $('libCard').hidden = !entries.length;
+  const list = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  $('lib').innerHTML = list.map(e => `
+    <figure data-id="${W.esc(e.id)}">
+      <img alt="">
+      <b>${W.esc(W.prettyDate(e.date))}</b>
+      <span class="soft">${W.esc(e.place)} · ${W.temp(e.weather.tMax)} / ${W.temp(e.weather.tMin)}</span>
+      <select aria-label="How it felt">${Object.entries(VERDICTS).map(([v, l]) => `<option value="${v}" ${v === (e.verdict || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <button type="button" class="del">Remove</button>
+    </figure>`).join('');
+  $('lib').querySelectorAll('figure').forEach(async f => {
+    const id = f.dataset.id;
+    f.querySelector('select').addEventListener('change', ev => { edits.set(id, ev.target.value); $('saveLib').disabled = false; });
+    f.querySelector('.del').addEventListener('click', ev => {
+      const on = !removals.has(id);
+      on ? removals.add(id) : removals.delete(id);
+      f.style.opacity = on ? .35 : 1; ev.target.textContent = on ? 'Undo' : 'Remove';
+      $('saveLib').disabled = !removals.size && !edits.size;
+    });
+    try {
+      const file = await getFile(`photos/${id}.enc`);
+      if (file) f.querySelector('img').src = URL.createObjectURL(new Blob([await W.decryptBytes(key, file.bytes)], { type: 'image/jpeg' }));
+    } catch {}
+  });
+}
+
+$('saveLib').addEventListener('click', async () => {
+  const st = $('libStatus');
+  $('saveLib').disabled = true; st.className = 'status'; st.textContent = 'Saving…';
+  try {
+    await saveIndex(list => list.filter(e => !removals.has(e.id)).map(e => {
+      if (!edits.has(e.id)) return e;
+      const v = edits.get(e.id), n = { ...e };
+      if (v) n.verdict = v; else delete n.verdict;
+      return n;
+    }), 'Update outfits');
+    for (const id of removals) await delFile(`photos/${id}.enc`, 'Remove an outfit photo').catch(() => {});
+    edits.clear(); removals.clear();
+    st.className = 'status ok'; st.textContent = 'Saved.';
+    renderLib();
+  } catch (e) { st.className = 'status bad'; st.textContent = e.message; $('saveLib').disabled = false; }
+});
+</script>
+</body>
+</html>
