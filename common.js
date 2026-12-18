@@ -111,16 +111,17 @@ export async function forecast(lat, lon) {
     latitude: lat.toFixed(4), longitude: lon.toFixed(4), timezone: 'auto', forecast_days: '2',
     current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,precipitation,is_day',
     daily: DAILY.concat(['precipitation_probability_max', 'sunrise', 'sunset']).join(','),
-    hourly: 'temperature_2m,precipitation_probability,weather_code,is_day,relative_humidity_2m',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day,relative_humidity_2m,wind_speed_10m',
   });
   const j = await getJSON(`https://api.open-meteo.com/v1/forecast?${q}`);
   const days = [0, 1].map(i => ({ ...dayFrom(j.daily, i), hum: daytimeHumidity(j.hourly.relative_humidity_2m, i), chance: j.daily.precipitation_probability_max[i], date: j.daily.time[i] }));
-  const nowIdx = Math.max(0, j.hourly.time.findIndex(t => t >= j.current.time.slice(0, 13)));
-  const hours = j.hourly.time.slice(nowIdx, nowIdx + 14).map((t, k) => ({
-    t, temp: j.hourly.temperature_2m[nowIdx + k], chance: j.hourly.precipitation_probability[nowIdx + k],
-    code: j.hourly.weather_code[nowIdx + k], day: j.hourly.is_day[nowIdx + k],
+  const h = j.hourly;
+  // Every hour of both days, so the app can show a full day at a glance.
+  const hourly = h.time.map((t, k) => ({
+    t, temp: h.temperature_2m[k], feels: h.apparent_temperature[k], chance: h.precipitation_probability[k],
+    code: h.weather_code[k], day: h.is_day[k], wind: h.wind_speed_10m[k],
   }));
-  return { current: j.current, days, hours, tz: j.timezone };
+  return { current: j.current, days, hourly, tz: j.timezone };
 }
 
 export async function searchPlace(name) {

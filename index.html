@@ -41,11 +41,23 @@ header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset
 .advice{font:400 clamp(28px,7.4vw,38px)/1.08 "Instrument Serif",Georgia,serif;margin:18px 0 6px}
 .tips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;padding:0;list-style:none}
 .tips li{background:var(--chip);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:500}
-.hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:18px -20px 0;padding:0 20px 4px}
-.hours::-webkit-scrollbar{display:none}
-.hr{flex:none;width:54px;text-align:center;font-size:13px;color:var(--soft);display:grid;gap:4px;justify-items:center;align-content:start}
-.hr b{color:var(--ink);font-size:16px;font-weight:600}
-.hr svg{width:26px;height:26px}
+.hours{margin:22px 0 0;background:var(--chip);border-radius:20px;padding:6px 14px}
+.hours h3{font-size:15px;font-weight:600;margin:8px 0 4px;display:flex;justify-content:space-between;gap:8px}
+.hours h3 small{font-weight:500;color:var(--soft);font-size:13px}
+.hr{display:grid;grid-template-columns:52px 30px 44px minmax(0,1fr) 46px;align-items:center;gap:8px;min-height:40px;border-top:1px solid var(--line);font-size:15px}
+.hr:first-of-type{border-top:0}
+.hr svg{width:28px;height:28px}
+.hr .tm{font-weight:600}
+.hr .tp{font-weight:600;font-size:17px;text-align:right}
+.hr .bar{display:block;position:relative;height:6px;margin-top:6px;border-radius:3px;background:var(--line)}
+.hr .bar i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid var(--card)}
+.hr .fl{font-size:12px;color:var(--soft);display:block;margin-top:2px;white-space:nowrap}
+.hr .rn{font-size:13px;text-align:right;color:#2f6fd6;font-weight:600}
+@media (prefers-color-scheme:dark){.hr .rn{color:#8fb8ff}}
+.hr.past{opacity:.45}
+.hr.now{background:var(--chip);margin:0 -14px;padding:0 14px;border-radius:10px}
+.preview{background:var(--ink);color:var(--bg);text-align:center;font-size:14px;font-weight:600;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+.preview + .wrap header{padding-top:10px}
 .sheet{background:var(--sheet);color:var(--sheet-ink);border-radius:28px 28px 0 0;margin-top:26px;padding:26px 0 calc(env(safe-area-inset-bottom) + 40px);min-height:50vh}
 h2{font:400 32px/1.05 "Instrument Serif",Georgia,serif;margin:0 0 4px}
 .sub{color:color-mix(in srgb,var(--sheet-ink) 60%,transparent);margin:0 0 16px;font-size:15px}
@@ -97,6 +109,7 @@ input{font:inherit;font-size:17px;padding:14px 16px;border-radius:14px;border:1p
 </style>
 </head>
 <body>
+<div class="preview" id="previewBar" hidden>Preview with example outfits</div>
 <div class="wrap">
   <header>
     <button class="place" id="placeBtn" aria-label="Change place">
@@ -233,7 +246,11 @@ const io = new IntersectionObserver(list => {
 }, { rootMargin: '400px' });
 
 // ---------- Data ----------
+const preview = /[?&]demo\b/.test(location.search) || location.hash === '#demo';
+if (preview) $('previewBar').hidden = false;
+
 async function loadData() {
+  if (preview) { demo = true; entries = demoEntries(); return; }
   const metaR = await fetch('data/meta.json', { cache: 'no-cache' }).catch(() => null);
   if (!metaR || !metaR.ok) { demo = true; entries = demoEntries(); return; }
   const meta = await metaR.json();
@@ -353,9 +370,26 @@ function renderWeather() {
   $('art').innerHTML = icon(now ? now.weather_code : d.code, now ? now.is_day : 1).replace('<svg', '<svg class="art"');
   $('advice').textContent = bandOf(d.fMax).say;
   $('tips').innerHTML = tipsFor(d).map(t => `<li>${W.esc(t)}</li>`).join('');
-  const hrs = day === 0 ? fc.hours : [];
+  renderHours(d);
+}
+
+// Every hour of the chosen day: time, sky, temperature, where it sits in the day's range, rain chance.
+function renderHours(d) {
+  const hrs = (fc.hourly || []).filter(h => h.t.startsWith(d.date));
   $('hours').hidden = !hrs.length;
-  $('hours').innerHTML = hrs.map((h, i) => `<div class="hr"><span>${i ? new Date(h.t).toLocaleTimeString([], { hour: 'numeric' }) : 'Now'}</span>${icon(h.code, h.day)}<b>${W.temp(h.temp)}</b>${h.chance >= 30 ? `<span>${h.chance}%</span>` : ''}</div>`).join('');
+  if (!hrs.length) return;
+  const nowH = fc.current.time.slice(0, 13);
+  const lo = Math.min(...hrs.map(h => h.temp)), hi = Math.max(...hrs.map(h => h.temp));
+  const pos = t => hi - lo < 1 ? 50 : 4 + 92 * (t - lo) / (hi - lo);
+  $('hours').innerHTML = `<h3>Hour by hour <small>Blue % is the chance of rain</small></h3>` + hrs.map(h => {
+    const isNow = day === 0 && h.t.slice(0, 13) === nowH, past = day === 0 && h.t.slice(0, 13) < nowH;
+    const label = isNow ? 'Now' : h.t.slice(11, 16);
+    return `<div class="hr${isNow ? ' now' : ''}${past ? ' past' : ''}">
+      <span class="tm">${label}</span>${icon(h.code, h.day)}
+      <span class="tp">${W.temp(h.temp)}</span>
+      <span><span class="bar"><i style="left:${pos(h.temp).toFixed(1)}%;background:${bandOf(h.feels).dot}"></i></span><span class="fl">Feels like ${W.temp(h.feels)}</span></span>
+      <span class="rn">${h.chance >= 10 ? h.chance + '%' : ''}</span></div>`;
+  }).join('');
 }
 
 function matchLabel(today, e) {
@@ -485,7 +519,7 @@ function demoEntries() {
 // ---------- Start ----------
 (async () => {
   const cached = store.get('fc', null);
-  if (cached && here) { fc = cached.fc; renderWeather(); }
+  if (cached && here && cached.fc?.hourly) { fc = cached.fc; renderWeather(); }
   try { await loadData(); } catch { $('foot').textContent = "Couldn't load the photos just now."; }
   if (fc) renderLooks();
   await refresh();
