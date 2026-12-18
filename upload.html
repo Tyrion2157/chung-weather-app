@@ -114,7 +114,7 @@ $('repo').value = cfg.repo; $('token').value = cfg.token;
 
 // ---------- GitHub ----------
 async function gh(path, opts = {}) {
-  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}${path ? '/' + path : ''}`, {
     ...opts,
     headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
   });
@@ -142,7 +142,7 @@ async function delFile(path, message) {
 
 // ---------- Connect ----------
 $('connect').addEventListener('click', async () => {
-  cfg = { repo: $('repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), token: $('token').value.trim() };
+  cfg = { repo: $('repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''), token: $('token').value.replace(/[^\x21-\x7e]/g, '') };
   const pass = $('passcode').value;
   const st = $('connStatus');
   st.className = 'status'; st.textContent = 'Connecting…';
